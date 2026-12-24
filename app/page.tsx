@@ -24,7 +24,7 @@ export default function Page() {
     const r = await fetch(`/api/auth/${mode}`, { method: "POST", body: JSON.stringify(f) });
     const d = await r.json().catch(() => ({}));
     if (d.token) setToken(d.token);
-    else setError(mode === "login" ? "Wrong email or password." : "Check your details: password needs 8+ characters, or the email is taken.");
+    else setError(mode === "login" ? "Wrong email or password." : "Check your details: a new email, a password of 8+ characters and an address are required.");
   }
 
   async function send(e: any) {

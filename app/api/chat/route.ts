@@ -45,13 +45,20 @@ export async function POST(req: Request) {
         const tools = (await mcp.listTools()).tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
         const fresh = new Set<string>();
         for (let step = 0; step < 8; step++) {
-          const res = await fetch(`${URL_}/chat/completions`, {
+          let res: Response;
+          for (let tries = 0; ; tries++) {
+          res = await fetch(`${URL_}/chat/completions`, {
             method: "POST",
             headers: { "content-type": "application/json", authorization: `Bearer ${process.env.LLM_API_KEY}` },
             body: JSON.stringify({ model: MODEL, messages: [{ role: "system", content: prompt(u) }, ...history], tools }),
           });
+            const wait = Number(res.headers.get("retry-after") ?? 10);
+            if (res.status !== 429 || tries === 2 || wait > 20) break;
+            await new Promise((r) => setTimeout(r, wait * 1000));
+          }
           if (!res.ok) { console.error(res.status, await res.text()); throw new Error(`model error ${res.status}`); }
           const msg = (await res.json()).choices[0].message;
+          delete msg.reasoning; // Groq returns this but does not accept it back
           history.push(msg);
           if (!msg.tool_calls?.length) { send({ type: "text", text: msg.content }); break; }
           for (const call of msg.tool_calls) {
