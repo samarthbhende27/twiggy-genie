@@ -2,7 +2,8 @@ export type Diet = "veg" | "jain" | "eggetarian" | "nonveg";
 export type Profile = { diet: Diet; allergens: string[] };
 export type Dish = { veg_type: "veg" | "egg" | "nonveg"; jain_friendly: boolean; allergens: string[] };
 
-const norm = (a: string) => a.trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/s$/, "");
+const ALIAS: Record<string, string> = { milk: "dairy", lactose: "dairy", wheat: "gluten", prawn: "shellfish", soya: "soy", groundnut: "peanut", nut: "tree_nut" };
+const norm = (a: string) => { const k = a.trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/s$/, ""); return ALIAS[k] ?? k; };
 
 /** Returns why a dish is unsafe for this user, or null if it is allowed. */
 export function blockReason(p: Profile, d: Dish): string | null {
